@@ -1,0 +1,65 @@
+# Meine Wochenbuchung
+
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.6**.
+
+![Oberfläche der Wochenbuchung mit Beispieldaten](docs/wochenbuchung.svg)
+
+*Illustration mit Beispieldaten, kein Screenshot persönlicher Buchungen.*
+
+## Funktionen
+
+- Wochenvorlage für Montag bis Freitag und bearbeitbare Zeiten pro Tag.
+- Einzelne Tage überspringen und eigene Vorlage lokal speichern.
+- Optionale Zeitvorschläge mit ±0–30 Minuten Varianz: Alle vier Zeiten eines Tages verschieben sich gemeinsam. Tagesdauer, Pausenlänge und Wochensumme bleiben konstant. Wiederholtes Erzeugen addiert die Verschiebung nicht auf.
+- Vorschau liest vorhandene Ereignisse und ergänzt nur fehlende, passende Buchungen. Bei Doppelungen oder abweichenden Zeiten wird gestoppt.
+- Erfasst Kommen, Beginn Pause, Ende Pause und Gehen über die ausführliche Erfassung und kontrolliert gespeicherte Ereignisse anschließend im Portal.
+- Berücksichtigt asynchrones Laden und erneutes Öffnen bereits ausgewählter Tage.
+- Stoppschaltfläche unterbricht weitere Schritte; bereits gespeicherte Ereignisse bleiben bestehen.
+
+Zeitvorschläge müssen vor dem Buchen mit den tatsächlich geleisteten Zeiten abgeglichen werden.
+
+## Installation
+
+1. Repository herunterladen oder klonen.
+2. In Chromium `chrome://extensions` öffnen und Entwicklermodus aktivieren.
+3. **Entpackte Erweiterung laden** wählen und den Repository-Ordner mit `manifest.json` auswählen.
+4. Im Zeitportal anmelden und **Meine Zeitbuchungen** öffnen.
+5. Erweiterungssymbol anklicken. Den einmaligen Zugriff auf das eingebettete Zeitformular bei Bedarf erlauben.
+
+Kein Build-Schritt, keine Paketinstallation und kein eigener Server erforderlich.
+
+## Benutzung
+
+1. **Letzte Woche** oder ein Datum der gewünschten Woche auswählen.
+2. Tatsächliche Zeiten pro Tag prüfen; freie Tage abwählen.
+3. Optional Varianz eingeben und Zeitvorschläge erzeugen, anschließend abgleichen.
+4. **Vorschau prüfen** und die fehlenden Ereignisse kontrollieren.
+5. **Fehlende Zeiten buchen** anklicken und auf die Abschlussmeldung warten.
+
+Browserfenster während des Laufs geöffnet lassen. Nach Abbruch zuerst erneut die Vorschau prüfen; keine Ereignisse blind erneut eintragen.
+
+Standard: Mo–Do 08:00–18:30, Pause 12:00–12:45; Fr 08:00–16:30, Pause 12:00–12:30.
+
+## Arbeitszeitprüfungen und Grenzen
+
+Standardprüfungen nach ArbZG §§ 3–5: Pausenabschnitt mindestens 15 Minuten, mindestens 30 Minuten Pause bei mehr als sechs bis neun Arbeitsstunden bzw. 45 Minuten bei mehr als neun Stunden, höchstens sechs Stunden ohne Pause, höchstens zehn Stunden Tagesarbeitszeit und mindestens elf Stunden Ruhezeit zwischen ausgewählten Tagen.
+
+**Ausnahmen erlauben** ist zunächst aus und wird nicht dauerhaft gespeichert. Eine Begründung ist Pflicht; Regelabweichungen bleiben in der Vorschau sichtbar. Der Schalter ist keine rechtliche Genehmigung.
+
+Die Prüfung ist keine vollständige Rechtsprüfung: Insbesondere langfristiger Ausgleich bei Arbeit über acht Stunden, weitere Arbeitgeber, Feiertage und angrenzende Wochen sind nicht vollständig abgedeckt. Nur abgeschlossene Tage und eine Pause pro Tag werden unterstützt.
+
+## Datenschutz
+
+Keine Passwörter, Tokens, Cookies, Sitzungsdaten oder persönlichen Zeitbuchungsexporte sind Bestandteil dieses Repositories. Anmeldung erfolgt direkt im Portal. Die Erweiterung speichert nur die Wochenvorlage über `chrome.storage.local`; sie sendet keine Daten an einen eigenen Server und verwendet keine externen Bibliotheken.
+
+Berechtigungen: `storage`, `activeTab`, `scripting`; optional gezielter Zugriff auf das eingebettete Formular. Die Portal-Hostnamen sind Konfiguration und keine Zugangsdaten. Fehler werden lokal in der Erweiterungskonsole angezeigt.
+
+## Technik und Wartung
+
+- `manifest.json`: Manifest V3 und Berechtigungen.
+- `background.js`: Start per Symbol, gezielte Berechtigungsabfrage und Fehleranzeige.
+- `panel.js`: Oberfläche, Prüfungen und DOM-basierter Portaladapter.
+
+Der Adapter ist auf das konfigurierte Portal zugeschnitten. Änderungen an SAP-Elementen, Beschriftungen oder Ladeverhalten können Anpassungen erfordern. Nach Änderungen zunächst die Vorschau testen. Echte Buchungen verändern Personalzeitdaten.
+
+Der Buchungslauf wurde im Zielportal mit einer vollständigen Woche getestet; alle 20 Ereignisse wurden anschließend unabhängig kontrolliert. Die Syntax wurde geprüft. Es existiert bislang keine automatisierte Browser-Test-Suite.

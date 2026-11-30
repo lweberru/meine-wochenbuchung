@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Meine Wochenbuchung",
+  "version": "0.1.6",
+  "description": "Wochenzeiten pr\u00fcfen und im ge\u00f6ffneten Zeitportal erfassen.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Wochenbuchung \u00f6ffnen"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "optional_host_permissions": [
+    "https://hrportalsgesprod-sapdelim-hegclnt810cfrt.launchpad.cfapps.eu20.hana.ondemand.com/*"
+  ]
+}
