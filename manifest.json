@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Meine Wochenbuchung",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Wochenzeiten pr\u00fcfen und im ge\u00f6ffneten Zeitportal erfassen.",
   "permissions": [
     "storage",

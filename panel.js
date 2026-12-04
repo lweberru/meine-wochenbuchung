@@ -168,6 +168,32 @@
     for(const {fields,shifted} of proposed)fields.forEach((e,i)=>{const v=shifted[i];e.value=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');});
     invalidate();status('Zeitvorschläge aus den eingestellten Nettoarbeitsstunden erstellt. Pausenlänge und gewünschte Tagesstunden bleiben bei der Varianz erhalten. Bitte mit den tatsächlichen Zeiten abgleichen und anschließend die Vorschau prüfen.');
   }catch(e){status(e.message);invalidate();}};
-  $('#last').click();
+  // Persist only user input, never approvals, running jobs or exception overrides.
+  const draftKey='weekDraftV1';
+  function readDraft(){return {
+    week:$('#week').value,variance:$('#variance').value,
+    hoursWeek:$('#hoursWeek').value,hoursFriday:$('#hoursFriday').value,
+    days:[...$('#days').children].map(row=>({date:row.dataset.date,selected:row.querySelector('[type=checkbox]').checked,times:[...row.querySelectorAll('[type=time]')].map(e=>e.value),varianceBase:row.dataset.varianceBase||null}))
+  };}
+  let saveTimer;
+  async function saveDraft(){try{await chrome.storage.local.set({[draftKey]:readDraft()});}catch(e){console.warn('Wochenentwurf konnte nicht gespeichert werden',e);}}
+  const scheduleSave=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(saveDraft,150);};
+  root.addEventListener('input',scheduleSave);root.addEventListener('change',scheduleSave);
+  root.addEventListener('click',e=>{if(e.target.closest('button'))scheduleSave();});
+  $('#close').onclick=async()=>{if(!busy){clearTimeout(saveTimer);await saveDraft();host.remove();}};
+  $('#last').click();clearTimeout(saveTimer);
+  try{
+    const draft=(await chrome.storage.local.get(draftKey))[draftKey];
+    if(draft&&/^\d{4}-\d{2}-\d{2}$/.test(draft.week)&&Array.isArray(draft.days)&&draft.days.length===5){
+      $('#week').value=draft.week;render();
+      for(const key of ['variance','hoursWeek','hoursFriday'])if(typeof draft[key]==='string')$('#'+key).value=draft[key];
+      [...$('#days').children].forEach((row,i)=>{const saved=draft.days[i];if(saved.date!==row.dataset.date||!Array.isArray(saved.times)||saved.times.length!==4||!saved.times.every(t=>/^\d{2}:\d{2}$/.test(t)))return;
+        row.querySelector('[type=checkbox]').checked=saved.selected===true;
+        [...row.querySelectorAll('[type=time]')].forEach((e,j)=>e.value=saved.times[j]);
+        if(saved.varianceBase){try{const base=JSON.parse(saved.varianceBase);if(Array.isArray(base)&&base.length===4&&base.every(t=>/^\d{2}:\d{2}$/.test(t)))row.dataset.varianceBase=JSON.stringify(base);}catch(e){}}
+      });
+      invalidate();status('Letzten Entwurf wiederhergestellt. Bitte Vorschau erneut prüfen.');
+    }
+  }catch(e){console.warn('Wochenentwurf konnte nicht geladen werden',e);}
   return true;
 })();

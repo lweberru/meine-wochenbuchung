@@ -1,6 +1,6 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.9**.
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.11**.
 
 ![Screenshot der Wochenbuchung](docs/wochenbuchung.png)
 
@@ -12,6 +12,7 @@ Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-
 - „Letzte Woche“, „Diese Woche“ und Link zur Portal-Startseite.
 - Nettoarbeitsstunden Mo–Do und Fr direkt neben der Varianz; „Stunden übernehmen“ berechnet das Arbeitsende aus Beginn und Pausenlänge. Bestehende gespeicherte Vorlagen bleiben erhalten.
 - Einzelne Tage überspringen und eigene Vorlage lokal speichern.
+- Aktuellen Entwurf automatisch lokal wiederherstellen: Woche, Tageszeiten, Tagesauswahl, Stundenwerte und Varianz. Vorschau und Buchungsfreigabe werden erneut geprüft; Ausnahmen bleiben deaktiviert.
 - Optionale Zeitvorschläge mit ±0–30 Minuten Varianz: Alle vier Zeiten eines Tages verschieben sich gemeinsam. Tagesdauer, Pausenlänge und Wochensumme bleiben konstant. Wiederholtes Erzeugen addiert die Verschiebung nicht auf.
 - Vorschau liest vorhandene Ereignisse und ergänzt nur fehlende, passende Buchungen. Bei Doppelungen oder abweichenden Zeiten wird gestoppt.
 - Erfasst Kommen, Beginn Pause, Ende Pause und Gehen über die ausführliche Erfassung und kontrolliert gespeicherte Ereignisse anschließend im Portal.
@@ -52,7 +53,7 @@ Die Prüfung ist keine vollständige Rechtsprüfung: Insbesondere langfristiger 
 
 ## Datenschutz
 
-Keine Passwörter, Tokens, Cookies, Sitzungsdaten oder persönlichen Zeitbuchungsexporte sind Bestandteil dieses Repositories. Anmeldung erfolgt direkt im Portal. Die Erweiterung speichert nur die Wochenvorlage über `chrome.storage.local`; sie sendet keine Daten an einen eigenen Server und verwendet keine externen Bibliotheken.
+Keine Passwörter, Tokens, Cookies, Sitzungsdaten oder persönlichen Zeitbuchungsexporte sind Bestandteil dieses Repositories. Anmeldung erfolgt direkt im Portal. Die Erweiterung speichert die Wochenvorlage und den letzten Wochenentwurf mit eingegebenen Zeiten über `chrome.storage.local`; sie sendet keine Daten an einen eigenen Server und verwendet keine externen Bibliotheken.
 
 Berechtigungen: `storage`, `activeTab`, `scripting`; optional gezielter Zugriff auf das eingebettete Formular. Die Portal-Hostnamen sind Konfiguration und keine Zugangsdaten. Fehler werden lokal in der Erweiterungskonsole angezeigt.
 
