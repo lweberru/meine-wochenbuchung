@@ -1,6 +1,6 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.7**.
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.8**.
 
 ![Oberfläche der Wochenbuchung mit Beispieldaten](docs/wochenbuchung.svg)
 
@@ -40,7 +40,7 @@ Kein Build-Schritt, keine Paketinstallation und kein eigener Server erforderlich
 
 Browserfenster während des Laufs geöffnet lassen. Nach Abbruch zuerst erneut die Vorschau prüfen; keine Ereignisse blind erneut eintragen.
 
-Standard ohne gespeicherte Vorlage: Mo–Do 8,5 Nettoarbeitsstunden (08:00–17:15, Pause 12:00–12:45); Fr 6 Nettoarbeitsstunden (08:00–14:30, Pause 12:00–12:30). Dezimalstunden: 8,5 entspricht 8 Stunden 30 Minuten. „Stunden übernehmen“ wendet die Zielwerte bewusst auf die angezeigte Woche an; anschließende Varianz erhält diese Dauer. Noch nicht abgeschlossene Tage der aktuellen Woche bleiben für Buchungen gesperrt.
+Standard ohne gespeicherte Vorlage: Mo–Do 8,5 Nettoarbeitsstunden (08:00–17:15, Pause 12:00–12:45); Fr 6 Nettoarbeitsstunden (08:00–14:30, Pause 12:00–12:30). Dezimalstunden: 8,5 entspricht 8 Stunden 30 Minuten. „Stunden übernehmen“ wendet die Zielwerte bewusst auf die angezeigte Woche an; anschließende Varianz erhält diese Dauer. Heutige Ereignisse sind erst ab ihrem jeweiligen Zeitpunkt zulässig. Enthält die Auswahl zukünftige Ereignisse, wird die Buchung vorab blockiert.
 
 ## Arbeitszeitprüfungen und Grenzen
 
@@ -48,7 +48,7 @@ Standardprüfungen nach ArbZG §§ 3–5: Pausenabschnitt mindestens 15 Minuten,
 
 **Ausnahmen erlauben** ist zunächst aus und wird nicht dauerhaft gespeichert. Eine Begründung ist Pflicht; Regelabweichungen bleiben in der Vorschau sichtbar. Der Schalter ist keine rechtliche Genehmigung.
 
-Die Prüfung ist keine vollständige Rechtsprüfung: Insbesondere langfristiger Ausgleich bei Arbeit über acht Stunden, weitere Arbeitgeber, Feiertage und angrenzende Wochen sind nicht vollständig abgedeckt. Nur abgeschlossene Tage und eine Pause pro Tag werden unterstützt.
+Die Prüfung ist keine vollständige Rechtsprüfung: Insbesondere langfristiger Ausgleich bei Arbeit über acht Stunden, weitere Arbeitgeber, Feiertage und angrenzende Wochen sind nicht vollständig abgedeckt. Eine Pause pro Tag wird unterstützt. Zukunftsbuchungen sind immer gesperrt, auch bei aktivierten Ausnahmen. Datum und Uhrzeit werden in Europe/Berlin verglichen, in der Vorschau sowie vor dem Sichern und Bestätigen. Enthält ein ausgewählter Tag noch zukünftige Ereignisse, bleibt die gesamte Wochenbuchung gesperrt; den Tag abwählen oder später buchen.
 
 ## Datenschutz
 

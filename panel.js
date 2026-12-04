@@ -35,6 +35,12 @@
   }
   function exceptionState(){return {enabled:$('#exceptions').checked,reason:$('#reason').value.trim()};}
   function signature(rows){return JSON.stringify({rows,exception:exceptionState()});}
+  function assertPastEvent(event,now=new Date()){
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
+    const current=`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+    const time=event.time.length===5?event.time+':00':event.time;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(event.date)||!/^\d{2}:\d{2}:\d{2}$/.test(time)||event.date+'T'+time>current)throw Error('Zukunftsbuchung gesperrt: '+event.date+' '+event.type+' '+time+'. Erst nach diesem Zeitpunkt buchen (Europe/Berlin).');
+  }
   function plan(){
     const rows=[...$('#days').children].filter(r=>r.querySelector('input').checked).map(r=>({date:r.dataset.date,times:[...r.querySelectorAll('[type=time]')].map(e=>e.value)}));
     if(!rows.length)throw Error('Bitte mindestens einen Tag auswählen.');
@@ -42,7 +48,7 @@
       if(r.times.some(t=>!/^\d{2}:\d{2}$/.test(t)))throw Error('Uhrzeiten fehlen.');
       const n=r.times.map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
       if(n.some(v=>v<0||v>=1440)||!(n[0]<n[1]&&n[1]<n[2]&&n[2]<n[3]))throw Error('Bitte Reihenfolge der Zeiten prüfen.');
-      if(r.date>=iso(new Date()))throw Error('Nur abgeschlossene Tage können nachgetragen werden.');
+      r.times.forEach((time,i)=>assertPastEvent({date:r.date,type:['Kommen','Beginn Pause','Ende Pause','Gehen'][i],time}));
     }
     const issues=ruleIssues(rows),ex=exceptionState();
     if(ex.enabled&&!ex.reason)throw Error('Bitte die Grundlage der Ausnahme angeben.');
@@ -94,12 +100,12 @@
   async function pending(rows){const result=[];for(const row of rows){const existing=await inspect(row.date);const types=['Kommen','Beginn Pause','Ende Pause','Gehen'];for(let i=0;i<4;i++){const matches=existing.filter(e=>e.type===types[i]);if(matches.length>1||matches.some(e=>e.time!==row.times[i]+':00'))throw Error('Abweichende Buchung am '+german(row.date)+': '+types[i]+'. Bitte im Portal klären.');if(!matches.length)result.push({date:row.date,type:types[i],time:row.times[i]+':00'});}}return result;}
   function field(label){const labels=[...document.querySelectorAll('label')].filter(visible).filter(e=>text(e)===label);return unique(labels.map(l=>document.getElementById(l.htmlFor)).filter(Boolean),label);}
   function fill(e,value){const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.blur();}
-  async function submit(event){await clickTab('Ausführliche Erfassung');const type=field('Ereignistyp');type.focus();const arrow=document.getElementById(type.id.replace(/-inner$/,'')+'-arrow');if(!arrow)throw Error('Ereignisauswahl: Öffnen-Schaltfläche fehlt.');activate(arrow);const option=await wait(()=>find('[role=option]',event.type)[0]||[...document.querySelectorAll('[role=option]')].filter(visible).find(e=>text(e).startsWith(event.type+' ')),'Ereignistyp '+event.type);activate(option);for(let i=0;i<6;i++)await delay();
+  async function submit(event){assertPastEvent(event);await clickTab('Ausführliche Erfassung');const type=field('Ereignistyp');type.focus();const arrow=document.getElementById(type.id.replace(/-inner$/,'')+'-arrow');if(!arrow)throw Error('Ereignisauswahl: Öffnen-Schaltfläche fehlt.');activate(arrow);const option=await wait(()=>find('[role=option]',event.type)[0]||[...document.querySelectorAll('[role=option]')].filter(visible).find(e=>text(e).startsWith(event.type+' ')),'Ereignistyp '+event.type);activate(option);for(let i=0;i<6;i++)await delay();
     const dateInput=field('Datum');dateInput.focus();fill(dateInput,german(event.date));
     const timeInput=field('Uhrzeit');timeInput.focus();fill(timeInput,event.time);
     for(let i=0;i<4;i++)await delay();
     if(field('Datum').value!==german(event.date)||field('Uhrzeit').value!==event.time)throw Error('Formular hat Datum oder Uhrzeit nicht übernommen.');
-    const save=await wait(()=>find('button','Sichern').length===1&&find('button','Sichern')[0],'Speicherknopf');activate(save);const dialog=await wait(()=>[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible).find(e=>text(e).includes('Senden bestätigen')),'Sendebestätigung');if(!text(dialog).includes(event.type)||!text(dialog).includes(german(event.date))||!text(dialog).includes(event.time))throw Error('Bestätigung weicht ab. Bitte im Portal prüfen.');activate(unique([...dialog.querySelectorAll('button')].filter(e=>text(e)==='OK'),'OK'));await wait(()=>!visible(dialog));for(let attempt=0;attempt<6;attempt++){const actual=await inspect(event.date);if(actual.filter(e=>e.type===event.type&&e.time===event.time).length===1)return;await delay();}throw Error('Speicherung nicht bestätigt. Bitte im Portal prüfen.');}
+    assertPastEvent(event);const save=await wait(()=>find('button','Sichern').length===1&&find('button','Sichern')[0],'Speicherknopf');activate(save);const dialog=await wait(()=>[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible).find(e=>text(e).includes('Senden bestätigen')),'Sendebestätigung');if(!text(dialog).includes(event.type)||!text(dialog).includes(german(event.date))||!text(dialog).includes(event.time))throw Error('Bestätigung weicht ab. Bitte im Portal prüfen.');assertPastEvent(event);activate(unique([...dialog.querySelectorAll('button')].filter(e=>text(e)==='OK'),'OK'));await wait(()=>!visible(dialog));for(let attempt=0;attempt<6;attempt++){const actual=await inspect(event.date);if(actual.filter(e=>e.type===event.type&&e.time===event.time).length===1)return;await delay();}throw Error('Speicherung nicht bestätigt. Bitte im Portal prüfen.');}
   async function run(fn){busy=true;stop=false;root.querySelectorAll('button,input').forEach(e=>e.disabled=true);$('#stop').disabled=false;try{await fn()}catch(e){status(e.message);approved=null}finally{busy=false;root.querySelectorAll('button,input').forEach(e=>e.disabled=false);$('#stop').disabled=true;$('#book').disabled=!approved;}}
   $('#close').onclick=()=>{if(!busy)host.remove()};$('#stop').onclick=()=>{stop=true};$('#week').onchange=render;$('#days').oninput=e=>{delete e.target.closest('tr').dataset.varianceBase;invalidate();};$('#exceptions').onchange=invalidate;$('#reason').oninput=invalidate;
   $('#last').onclick=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)-7);$('#week').value=iso(d);render()};
