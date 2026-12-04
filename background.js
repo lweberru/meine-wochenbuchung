@@ -17,6 +17,7 @@ chrome.action.onClicked.addListener(async tab => {
 
 // Update SAP controls in their own page context so DOM and date model agree.
 chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+  if(message?.type==='weekbookPing'){respond({ok:true,version:chrome.runtime.getManifest().version});return;}
   if(message?.type!=='setTimeForm')return;
   const origin='https://hrportalsgesprod-sapdelim-hegclnt810cfrt.launchpad.cfapps.eu20.hana.ondemand.com';
   if(!sender.tab?.id||!sender.url?.startsWith(origin+'/')||!/^\d{4}-\d{2}-\d{2}$/.test(message.date)||!/^\d{2}:\d{2}:\d{2}$/.test(message.time)){respond({error:'Ungültiger Formularauftrag'});return;}
