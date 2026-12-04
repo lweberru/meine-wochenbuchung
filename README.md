@@ -2,9 +2,9 @@
 
 Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.9**.
 
-![Oberfläche der Wochenbuchung mit Beispieldaten](docs/wochenbuchung.svg)
+![Screenshot der Wochenbuchung](docs/wochenbuchung.png)
 
-*Illustration mit Beispieldaten, kein Screenshot persönlicher Buchungen.*
+*Screenshot der Erweiterung während der Prüfung vorhandener Buchungen.*
 
 ## Funktionen
 
