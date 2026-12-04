@@ -33,3 +33,15 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     return {ok:true};
   },args:[message.date,message.time]}).then(r=>respond(r[0]?.result||{error:'Keine Formularantwort'})).catch(e=>respond({error:e.message}));return true;
 });
+
+chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+  if(message?.type!=='showCalendarDate')return;
+  const origin='https://hrportalsgesprod-sapdelim-hegclnt810cfrt.launchpad.cfapps.eu20.hana.ondemand.com/';
+  if(!sender.tab?.id||!sender.url?.startsWith(origin)||!/^\d{4}-\d{2}-\d{2}$/.test(message.date)){respond({error:'Ungültiges Kalenderdatum'});return;}
+  chrome.scripting.executeScript({target:{tabId:sender.tab.id,frameIds:[sender.frameId]},world:'MAIN',func:date=>{
+    const core=window.sap?.ui?.getCore();if(!core)throw Error('SAP-Kalender nicht bereit');
+    const calendars=[...document.querySelectorAll('[data-sap-ui]')].filter(e=>e.getClientRects().length).map(e=>core.byId(e.id)).filter(c=>c?.isA?.('sap.ui.unified.Calendar'));
+    if(calendars.length!==1)throw Error('SAP-Kalender nicht eindeutig');
+    const [y,m,d]=date.split('-').map(Number);calendars[0].focusDate(new Date(y,m-1,d));core.applyChanges();return {ok:true};
+  },args:[message.date]}).then(r=>respond(r[0]?.result||{error:'Keine Kalenderantwort'})).catch(e=>respond({error:e.message}));return true;
+});
