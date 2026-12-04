@@ -116,8 +116,8 @@
   function field(label){const labels=[...document.querySelectorAll('label')].filter(visible).filter(e=>text(e)===label);return unique(labels.map(l=>document.getElementById(l.htmlFor)).filter(Boolean),label);}
   function fill(e,value){const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.blur();e.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));}
   async function submit(event){assertPastEvent(event);await clickTab('Ausführliche Erfassung');const type=field('Ereignistyp');type.focus();const arrow=document.getElementById(type.id.replace(/-inner$/,'')+'-arrow');if(!arrow)throw Error('Ereignisauswahl: Öffnen-Schaltfläche fehlt.');activate(arrow);const option=await wait(()=>find('[role=option]',event.type)[0]||[...document.querySelectorAll('[role=option]')].filter(visible).find(e=>text(e).startsWith(event.type+' ')),'Ereignistyp '+event.type);activate(option);for(let i=0;i<6;i++)await delay();
-    const dateInput=field('Datum');dateInput.focus();fill(dateInput,german(event.date));
-    const timeInput=field('Uhrzeit');timeInput.focus();fill(timeInput,event.time);
+    const formResult=await chrome.runtime.sendMessage({type:'setTimeForm',date:event.date,time:event.time});
+    if(!formResult?.ok)throw Error(formResult?.error||'SAP-Formular konnte nicht gesetzt werden.');
     let stable=0;
     await wait(()=>{
       const correct=field('Ereignistyp').value===event.type&&field('Datum').value===german(event.date)&&field('Uhrzeit').value===event.time;
@@ -126,7 +126,7 @@
 
     assertPastEvent(event);const save=await wait(()=>find('button','Sichern').length===1&&find('button','Sichern')[0],'Speicherknopf');activate(save);const dialog=await wait(()=>[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible).find(e=>text(e).includes('Senden bestätigen')),'Sendebestätigung');if(!text(dialog).includes('Ereignistyp '+event.type)||!text(dialog).includes('Datum '+german(event.date))||!text(dialog).includes('Uhrzeit '+event.time)){
       const actual=text(dialog);
-      const cancel=unique([...dialog.querySelectorAll('button')].filter(e=>text(e)==='Abbrechen'),'Abbrechen');cancel.click();
+      const cancel=unique([...dialog.querySelectorAll('button')].filter(e=>text(e)==='Abbrechen'),'Abbrechen');activate(cancel);
       await wait(()=>!visible(dialog),'Abweichenden Dialog abbrechen');
       throw Error('Buchung sicher abgebrochen: Bestätigung weicht ab. Erwartet: '+german(event.date)+' '+event.type+' '+event.time+'. Portal: '+actual+'. Bitte Vorschau neu prüfen.');
     }assertPastEvent(event);activate(unique([...dialog.querySelectorAll('button')].filter(e=>text(e)==='OK'),'OK'));await wait(()=>!visible(dialog));for(let attempt=0;attempt<6;attempt++){const actual=await inspect(event.date);if(actual.filter(e=>e.type===event.type&&e.time===event.time).length===1)return;await delay();}throw Error('Speicherung nicht bestätigt. Bitte im Portal prüfen.');}

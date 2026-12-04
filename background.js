@@ -14,3 +14,21 @@ chrome.action.onClicked.addListener(async tab => {
     try {await chrome.scripting.executeScript({target:{tabId:tab.id},func:message=>alert('Wochenbuchung: '+message),args:[e.message]});}catch(_){}
   }
 });
+
+// Update SAP controls in their own page context so DOM and date model agree.
+chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+  if(message?.type!=='setTimeForm')return;
+  const origin='https://hrportalsgesprod-sapdelim-hegclnt810cfrt.launchpad.cfapps.eu20.hana.ondemand.com';
+  if(!sender.tab?.id||!sender.url?.startsWith(origin+'/')||!/^\d{4}-\d{2}-\d{2}$/.test(message.date)||!/^\d{2}:\d{2}:\d{2}$/.test(message.time)){respond({error:'Ungültiger Formularauftrag'});return;}
+  chrome.scripting.executeScript({target:{tabId:sender.tab.id,frameIds:[sender.frameId]},world:'MAIN',func:(date,time)=>{
+    const core=window.sap?.ui?.getCore();if(!core)throw Error('SAP-Oberfläche nicht bereit');
+    const control=label=>{const labels=[...document.querySelectorAll('label')].filter(e=>e.getClientRects().length&&e.textContent.trim()===label);if(labels.length!==1)throw Error('Feld nicht eindeutig: '+label);const id=labels[0].htmlFor.replace(/-inner$/,'');const c=core.byId(id);if(!c)throw Error('SAP-Feld fehlt: '+label);return c;};
+    const dateControl=control('Datum'),timeControl=control('Uhrzeit');
+    const [y,m,d]=date.split('-').map(Number);const value=date.split('-').reverse().join('.');
+    dateControl.setDateValue(new Date(y,m-1,d));dateControl.fireChange({value,valid:true});
+    timeControl.setValue(time);timeControl.fireChange({value:time,valid:true});core.applyChanges();
+    const actual=dateControl.getDateValue();
+    if(!actual||actual.getFullYear()!==y||actual.getMonth()!==m-1||actual.getDate()!==d||timeControl.getValue()!==time)throw Error('SAP hat die Formularwerte nicht übernommen');
+    return {ok:true};
+  },args:[message.date,message.time]}).then(r=>respond(r[0]?.result||{error:'Keine Formularantwort'})).catch(e=>respond({error:e.message}));return true;
+});
