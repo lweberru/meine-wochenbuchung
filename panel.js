@@ -128,7 +128,15 @@
   $('#template').onclick=async()=>{template=[...$('#days').children].map(r=>[...r.querySelectorAll('[type=time]')].map(e=>e.value));await chrome.storage.local.set({template});status('Wochenvorlage gespeichert.');};
   $('#check').onclick=()=>run(async()=>{const rows=plan();status('Vorhandene Buchungen werden geprüft …');const events=await pending(rows);approved=events.length?signature(rows):null;status(events.length?events.map(e=>`${german(e.date)}  ${e.type}  ${e.time}`).join('\n')+'\n\n'+events.length+' fehlende Ereignisse bereit.'+(ruleIssues(rows).length?'\n\nAUSNAHME: '+exceptionState().reason+'\n'+ruleIssues(rows).join('\n'):''):'Alle Zeiten sind bereits vorhanden.');});
   $('#book').onclick=()=>run(async()=>{const rows=plan();if(signature(rows)!==approved)throw Error('Bitte Vorschau erneut prüfen.');approved=null;const events=await pending(rows);for(let i=0;i<events.length;i++){status(`Buchung ${i+1} von ${events.length}: ${german(events[i].date)} ${events[i].type}`);await submit(events[i]);}if((await pending(rows)).length)throw Error('Noch nicht alle Ereignisse vorhanden.');status('Alle Zeiten gespeichert und im Portal geprüft.');});
-  $('#vary').onclick=()=>{
+  function proposedTimes(values,hours,shift){
+    const base=values.slice(0,3);
+    base.push(endForHours(base,hours));
+    const shifted=base.map(v=>Number(v.slice(0,2))*60+Number(v.slice(3))+shift);
+    if(shifted.some(v=>v<0||v>=1440))throw Error('Die Verschiebung würde einen Tageswechsel erzeugen.');
+    return shifted;
+  }
+  $('#hoursWeek').oninput=invalidate;$('#hoursFriday').oninput=invalidate;
+  $('#vary').onclick=()=>{try{ 
     const limit=Number($('#variance').value);
     if(!Number.isInteger(limit)||limit<0||limit>30){status('Bitte eine ganze Minutenzahl zwischen 0 und 30 eingeben.');return;}
     const rows=[...$('#days').children].filter(r=>r.querySelector('input').checked);
@@ -138,9 +146,10 @@
       const values=row.dataset.varianceBase?JSON.parse(row.dataset.varianceBase):fields.map(e=>e.value);
       row.dataset.varianceBase=JSON.stringify(values);
       if(values.some(v=>!/^\d{2}:\d{2}$/.test(v))){status('Bitte zuerst alle Uhrzeiten ausfüllen.');return;}
-      const minutes=values.map(v=>Number(v.slice(0,2))*60+Number(v.slice(3)));
+      const dayIndex=[...$('#days').children].indexOf(row);
+      const hours=Number($(dayIndex===4?'#hoursFriday':'#hoursWeek').value);
       const shift=limit===0?0:Math.floor(Math.random()*(2*limit+1))-limit;
-      const shifted=minutes.map(v=>v+shift);
+      const shifted=proposedTimes(values,hours,shift);
       if(shifted.some(v=>v<0||v>=1440)){status('Die Verschiebung würde einen Tageswechsel erzeugen. Bitte Zeiten prüfen.');return;}
       proposed.push({fields,shifted});
     }
@@ -148,8 +157,8 @@
     const issues=ruleIssues(candidate);
     if(issues.length){status('Vorschläge nicht übernommen:\n'+issues.join('\n'));return;}
     for(const {fields,shifted} of proposed)fields.forEach((e,i)=>{const v=shifted[i];e.value=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');});
-    invalidate();status('Zeitvorschläge erstellt. Tagesdauer, Pausenlänge und Wochensumme bleiben gleich. Bitte mit den tatsächlichen Zeiten abgleichen und anschließend die Vorschau prüfen.');
-  };
+    invalidate();status('Zeitvorschläge aus den eingestellten Nettoarbeitsstunden erstellt. Pausenlänge und gewünschte Tagesstunden bleiben bei der Varianz erhalten. Bitte mit den tatsächlichen Zeiten abgleichen und anschließend die Vorschau prüfen.');
+  }catch(e){status(e.message);invalidate();}};
   $('#last').click();
   return true;
 })();

@@ -1,6 +1,6 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.8**.
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.9**.
 
 ![Oberfläche der Wochenbuchung mit Beispieldaten](docs/wochenbuchung.svg)
 
@@ -40,7 +40,7 @@ Kein Build-Schritt, keine Paketinstallation und kein eigener Server erforderlich
 
 Browserfenster während des Laufs geöffnet lassen. Nach Abbruch zuerst erneut die Vorschau prüfen; keine Ereignisse blind erneut eintragen.
 
-Standard ohne gespeicherte Vorlage: Mo–Do 8,5 Nettoarbeitsstunden (08:00–17:15, Pause 12:00–12:45); Fr 6 Nettoarbeitsstunden (08:00–14:30, Pause 12:00–12:30). Dezimalstunden: 8,5 entspricht 8 Stunden 30 Minuten. „Stunden übernehmen“ wendet die Zielwerte bewusst auf die angezeigte Woche an; anschließende Varianz erhält diese Dauer. Heutige Ereignisse sind erst ab ihrem jeweiligen Zeitpunkt zulässig. Enthält die Auswahl zukünftige Ereignisse, wird die Buchung vorab blockiert.
+Standard ohne gespeicherte Vorlage: Mo–Do 8,5 Nettoarbeitsstunden (08:00–17:15, Pause 12:00–12:45); Fr 6 Nettoarbeitsstunden (08:00–14:30, Pause 12:00–12:30). Dezimalstunden: 8,5 entspricht 8 Stunden 30 Minuten. „Stunden übernehmen“ wendet die Zielwerte bewusst auf die angezeigte Woche an; „Zeitvorschläge erstellen“ berücksichtigt die aktuellen Stundenfelder direkt, auch ohne vorheriges „Stunden übernehmen“. Die Varianz erhält die gewünschte Nettoarbeitsdauer. Heutige Ereignisse sind erst ab ihrem jeweiligen Zeitpunkt zulässig. Enthält die Auswahl zukünftige Ereignisse, wird die Buchung vorab blockiert.
 
 ## Arbeitszeitprüfungen und Grenzen
 
