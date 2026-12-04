@@ -136,7 +136,7 @@
     return shifted;
   }
   $('#hoursWeek').oninput=invalidate;$('#hoursFriday').oninput=invalidate;
-  $('#vary').onclick=()=>{try{ 
+  $('#vary').onclick=()=>{try{
     const limit=Number($('#variance').value);
     if(!Number.isInteger(limit)||limit<0||limit>30){status('Bitte eine ganze Minutenzahl zwischen 0 und 30 eingeben.');return;}
     const rows=[...$('#days').children].filter(r=>r.querySelector('input').checked);
