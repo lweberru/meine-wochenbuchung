@@ -97,7 +97,22 @@
       return items.length?items.every(t=>t.includes(german(date))):(text(list).includes('Keine Daten')&&Date.now()-loadStarted>2000);
     },'Ereignisliste '+german(date));
     const tables=[...document.querySelectorAll('table,[role=table]')].filter(visible).filter(e=>text(e).includes('Ereignistyp')&&text(e).includes('Uhrzeit'));const table=unique(tables,'Zeitereignisse');const lines=[...table.querySelectorAll('tr,[role=row]')].map(text);const events=[];for(const line of lines){const type=['Kommen','Beginn Pause','Ende Pause','Gehen'].find(t=>line.startsWith(t));if(!type)continue;if(!line.includes(german(date)))throw Error('Tagesansicht noch nicht geladen. Bitte erneut prüfen.');const time=line.match(/\b\d{2}:\d{2}:\d{2}\b/);if(!time)throw Error('Uhrzeit nicht lesbar.');events.push({type,time:time[0]});}if(!events.length&&!text(table).includes('Keine Daten'))throw Error('Tagesansicht unklar.');return events;}
-  async function pending(rows){const result=[];for(const row of rows){const existing=await inspect(row.date);const types=['Kommen','Beginn Pause','Ende Pause','Gehen'];for(let i=0;i<4;i++){const matches=existing.filter(e=>e.type===types[i]);if(matches.length>1||matches.some(e=>e.time!==row.times[i]+':00'))throw Error('Abweichende Buchung am '+german(row.date)+': '+types[i]+'. Bitte im Portal klären.');if(!matches.length)result.push({date:row.date,type:types[i],time:row.times[i]+':00'});}}return result;}
+  const eventTypes=['Kommen','Beginn Pause','Ende Pause','Gehen'];
+  const portalLocks=new Map();
+  function selectedRows(){return [...$('#days').children].filter(r=>r.querySelector('[type=checkbox]').checked).map(r=>({date:r.dataset.date,times:[...r.querySelectorAll('[type=time]')].map(e=>e.value)}));}
+  async function syncStored(rows){
+    const snapshots=[];
+    for(const row of rows){const existing=await inspect(row.date),locks={};
+      for(let i=0;i<4;i++){const matches=existing.filter(e=>e.type===eventTypes[i]);if(matches.length>1)throw Error('Mehrere '+eventTypes[i]+' am '+german(row.date)+'. Bitte im Portal klären.');if(matches.length)locks[i]=matches[0].time;}
+      snapshots.push({row,locks});
+    }
+    for(const {row,locks} of snapshots){portalLocks.set(row.date,locks);const tr=[...$('#days').children].find(r=>r.dataset.date===row.date);const fields=[...tr.querySelectorAll('[type=time]')];
+      for(let i=0;i<4;i++){fields[i].readOnly=i in locks;fields[i].title=i in locks?'Bereits im Portal gespeichert: '+locks[i]:'';if(i in locks){row.times[i]=locks[i].slice(0,5);fields[i].value=row.times[i];}}
+      delete tr.dataset.varianceBase;
+    }
+    invalidate();await saveDraft();
+  }
+  async function pending(rows){const result=[];for(const row of rows){const existing=await inspect(row.date);for(let i=0;i<4;i++){const matches=existing.filter(e=>e.type===eventTypes[i]);if(matches.length>1)throw Error('Mehrere Ereignisse am '+german(row.date));if(matches.length&&matches[0].time.slice(0,5)!==row.times[i])throw Error('Portalstand hat sich geändert. Bitte Vorschau erneut prüfen.');if(!matches.length)result.push({date:row.date,type:eventTypes[i],time:row.times[i]+':00'});}}return result;}
   function field(label){const labels=[...document.querySelectorAll('label')].filter(visible).filter(e=>text(e)===label);return unique(labels.map(l=>document.getElementById(l.htmlFor)).filter(Boolean),label);}
   function fill(e,value){const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));e.blur();e.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));}
   async function submit(event){assertPastEvent(event);await clickTab('Ausführliche Erfassung');const type=field('Ereignistyp');type.focus();const arrow=document.getElementById(type.id.replace(/-inner$/,'')+'-arrow');if(!arrow)throw Error('Ereignisauswahl: Öffnen-Schaltfläche fehlt.');activate(arrow);const option=await wait(()=>find('[role=option]',event.type)[0]||[...document.querySelectorAll('[role=option]')].filter(visible).find(e=>text(e).startsWith(event.type+' ')),'Ereignistyp '+event.type);activate(option);for(let i=0;i<6;i++)await delay();
@@ -127,26 +142,27 @@
     if(end>=1440||end<=n[2])throw Error('Die gewünschten Stunden passen nicht zur Pause oder überschreiten den Tag.');
     return String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0');
   }
-  $('#hoursApply').onclick=()=>{
-    try{
-      const updates=[...$('#days').children].map((row,i)=>{const fields=[...row.querySelectorAll('[type=time]')];return {row,fields,end:endForHours(fields.slice(0,3).map(e=>e.value),Number($(i===4?'#hoursFriday':'#hoursWeek').value))};});
-      for(const {row,fields,end} of updates){fields[3].value=end;delete row.dataset.varianceBase;}
-      invalidate();status('Arbeitsende aus Nettoarbeitsstunden und Pause berechnet. Bitte Zeiten und Vorschau prüfen.');
-    }catch(e){status(e.message);}
-  };
+  $('#hoursApply').onclick=()=>generateSuggestions(0);
   $('#template').onclick=async()=>{template=[...$('#days').children].map(r=>[...r.querySelectorAll('[type=time]')].map(e=>e.value));await chrome.storage.local.set({template});status('Wochenvorlage gespeichert.');};
-  $('#check').onclick=()=>run(async()=>{const rows=plan();status('Vorhandene Buchungen werden geprüft …');const events=await pending(rows);approved=events.length?signature(rows):null;status(events.length?events.map(e=>`${german(e.date)}  ${e.type}  ${e.time}`).join('\n')+'\n\n'+events.length+' fehlende Ereignisse bereit.'+(ruleIssues(rows).length?'\n\nAUSNAHME: '+exceptionState().reason+'\n'+ruleIssues(rows).join('\n'):''):'Alle Zeiten sind bereits vorhanden.');});
-  $('#book').onclick=()=>run(async()=>{const rows=plan();if(signature(rows)!==approved)throw Error('Bitte Vorschau erneut prüfen.');approved=null;const events=await pending(rows);for(let i=0;i<events.length;i++){status(`Buchung ${i+1} von ${events.length}: ${german(events[i].date)} ${events[i].type}`);await submit(events[i]);}if((await pending(rows)).length)throw Error('Noch nicht alle Ereignisse vorhanden.');status('Alle Zeiten gespeichert und im Portal geprüft.');});
-  function proposedTimes(values,hours,shift){
+  $('#check').onclick=()=>run(async()=>{status('Gespeicherte Zeiten werden übernommen …');await syncStored(selectedRows());const rows=plan();status('Vorhandene Buchungen werden geprüft …');const events=await pending(rows);approved=events.length?signature(rows):null;status(events.length?events.map(e=>`${german(e.date)}  ${e.type}  ${e.time}`).join('\n')+'\n\n'+events.length+' fehlende Ereignisse bereit.'+(ruleIssues(rows).length?'\n\nAUSNAHME: '+exceptionState().reason+'\n'+ruleIssues(rows).join('\n'):''):'Alle Zeiten sind bereits vorhanden.');});
+  $('#book').onclick=()=>run(async()=>{const rows=plan();if(signature(rows)!==approved)throw Error('Bitte Vorschau erneut prüfen.');approved=null;const before=JSON.stringify(rows);await syncStored(rows);if(JSON.stringify(rows)!==before)throw Error('Portalzeiten übernommen. Bitte Vorschau erneut prüfen.');const events=await pending(rows);for(let i=0;i<events.length;i++){status(`Buchung ${i+1} von ${events.length}: ${german(events[i].date)} ${events[i].type}`);await submit(events[i]);}if((await pending(rows)).length)throw Error('Noch nicht alle Ereignisse vorhanden.');status('Alle Zeiten gespeichert und im Portal geprüft.');});
+  function proposedTimes(values,hours,shift,locks={}){
     const base=values.slice(0,3);
     base.push(endForHours(base,hours));
     const shifted=base.map(v=>Number(v.slice(0,2))*60+Number(v.slice(3))+shift);
+    for(const [index,time] of Object.entries(locks))shifted[Number(index)]=Number(time.slice(0,2))*60+Number(time.slice(3,5));
+    const pause=shifted[2]-shifted[1],target=Math.round(hours*60);
+    if(!(3 in locks))shifted[3]=shifted[0]+target+pause;
+    else if(!(0 in locks))shifted[0]=shifted[3]-target-pause;
+    else if(shifted[3]-shifted[0]-pause!==target)throw Error('Gespeicherte Zeiten passen nicht zu den gewünschten Stunden. Stundenwert oder fehlende Pause prüfen.');
+    if(!(shifted[0]<shifted[1]&&shifted[1]<shifted[2]&&shifted[2]<shifted[3]))throw Error('Gespeicherte Zeiten und Vorschlag ergeben keine gültige Reihenfolge.');
     if(shifted.some(v=>v<0||v>=1440))throw Error('Die Verschiebung würde einen Tageswechsel erzeugen.');
     return shifted;
   }
   $('#hoursWeek').oninput=invalidate;$('#hoursFriday').oninput=invalidate;
-  $('#vary').onclick=()=>{try{
-    const limit=Number($('#variance').value);
+  async function generateSuggestions(forcedLimit){return run(async()=>{
+    status('Gespeicherte Zeiten werden übernommen …');await syncStored(selectedRows());
+    const limit=forcedLimit===undefined?Number($('#variance').value):forcedLimit;
     if(!Number.isInteger(limit)||limit<0||limit>30){status('Bitte eine ganze Minutenzahl zwischen 0 und 30 eingeben.');return;}
     const rows=[...$('#days').children].filter(r=>r.querySelector('input').checked);
     const proposed=[];
@@ -158,7 +174,8 @@
       const dayIndex=[...$('#days').children].indexOf(row);
       const hours=Number($(dayIndex===4?'#hoursFriday':'#hoursWeek').value);
       const shift=limit===0?0:Math.floor(Math.random()*(2*limit+1))-limit;
-      const shifted=proposedTimes(values,hours,shift);
+      const locks=portalLocks.get(row.dataset.date)||{};
+      const shifted=proposedTimes(values,hours,Object.keys(locks).length?0:shift,locks);
       if(shifted.some(v=>v<0||v>=1440)){status('Die Verschiebung würde einen Tageswechsel erzeugen. Bitte Zeiten prüfen.');return;}
       proposed.push({fields,shifted});
     }
@@ -166,8 +183,9 @@
     const issues=ruleIssues(candidate);
     if(issues.length){status('Vorschläge nicht übernommen:\n'+issues.join('\n'));return;}
     for(const {fields,shifted} of proposed)fields.forEach((e,i)=>{const v=shifted[i];e.value=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');});
-    invalidate();status('Zeitvorschläge aus den eingestellten Nettoarbeitsstunden erstellt. Pausenlänge und gewünschte Tagesstunden bleiben bei der Varianz erhalten. Bitte mit den tatsächlichen Zeiten abgleichen und anschließend die Vorschau prüfen.');
-  }catch(e){status(e.message);invalidate();}};
+    invalidate();await saveDraft();status('Portalzeiten übernommen und festgehalten. Nur fehlende Ereignisse ergänzt; Varianz nur an Tagen ohne Buchungen. Bitte Vorschau prüfen.');
+  });}
+  $('#vary').onclick=()=>generateSuggestions();
   // Persist only user input, never approvals, running jobs or exception overrides.
   const draftKey='weekDraftV1';
   function readDraft(){return {

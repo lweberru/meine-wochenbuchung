@@ -1,6 +1,6 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.11**.
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.12**.
 
 ![Screenshot der Wochenbuchung](docs/wochenbuchung.png)
 
@@ -14,7 +14,7 @@ Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-
 - Einzelne Tage überspringen und eigene Vorlage lokal speichern.
 - Aktuellen Entwurf automatisch lokal wiederherstellen: Woche, Tageszeiten, Tagesauswahl, Stundenwerte und Varianz. Vorschau und Buchungsfreigabe werden erneut geprüft; Ausnahmen bleiben deaktiviert.
 - Optionale Zeitvorschläge mit ±0–30 Minuten Varianz: Alle vier Zeiten eines Tages verschieben sich gemeinsam. Tagesdauer, Pausenlänge und Wochensumme bleiben konstant. Wiederholtes Erzeugen addiert die Verschiebung nicht auf.
-- Vorschau liest vorhandene Ereignisse und ergänzt nur fehlende, passende Buchungen. Bei Doppelungen oder abweichenden Zeiten wird gestoppt.
+- Vorschau liest vorhandene Ereignisse und ergänzt nur fehlende, passende Buchungen. Gespeicherte Zeiten werden vor Vorschlägen und Vorschau automatisch in den Entwurf übernommen und dort schreibgeschützt. Bei Doppelungen wird gestoppt. Auf teilgebuchten Tagen bleibt die Varianz aus; fehlende Anfangs-/Endzeiten werden nach Möglichkeit aus dem Stundenwert berechnet. Widersprechen feste Portalzeiten dem Stundenwert, wird keine Zeit überschrieben und eine Meldung angezeigt.
 - Erfasst Kommen, Beginn Pause, Ende Pause und Gehen über die ausführliche Erfassung und kontrolliert gespeicherte Ereignisse anschließend im Portal.
 - Berücksichtigt asynchrones Laden und erneutes Öffnen bereits ausgewählter Tage.
 - Stoppschaltfläche unterbricht weitere Schritte; bereits gespeicherte Ereignisse bleiben bestehen.
