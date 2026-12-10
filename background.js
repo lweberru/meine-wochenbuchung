@@ -1,18 +1,68 @@
+const portalOrigin='https://hrportalsgesprod.launchpad.cfapps.eu20.hana.ondemand.com';
+const portalPattern=portalOrigin+'/*';
+const portalUrl=portalOrigin+'/site/hcm#TimeEntry-change?sap-ui-app-id-hint=heg_810_flp_28F61D700C36DED57E3010DE00DF1BA8';
 const formOrigin='https://hrportalsgesprod-sapdelim-hegclnt810cfrt.launchpad.cfapps.eu20.hana.ondemand.com/*';
-chrome.action.onClicked.addListener(async tab => {
-  try {
-    if (!tab.url || new URL(tab.url).hostname !== 'hrportalsgesprod.launchpad.cfapps.eu20.hana.ondemand.com') throw Error('Bitte zuerst Meine Zeitbuchungen im HR-Portal öffnen.');
-    // Optional permission is requested only through this explicit user gesture.
-    if (!await chrome.permissions.request({origins:[formOrigin]})) throw Error('Der Zugriff auf das eingebettete Zeitformular wurde nicht erlaubt.');
-    const results=await chrome.scripting.executeScript({target:{tabId:tab.id,allFrames:true},files:['panel.js']});
-    if(!results.some(r=>r.result===true)) throw Error('Zeitformular nicht gefunden. Bitte Meine Zeitbuchungen vollständig laden und erneut klicken.');
-    await chrome.action.setBadgeText({tabId:tab.id,text:''});
-  } catch(e) {
-    console.error('Wochenbuchung:',e);
-    await chrome.action.setBadgeText({tabId:tab.id,text:'!'});
-    await chrome.action.setTitle({tabId:tab.id,title:'Wochenbuchung: '+e.message});
-    try {await chrome.scripting.executeScript({target:{tabId:tab.id},func:message=>alert('Wochenbuchung: '+message),args:[e.message]});}catch(_){}
-  }
+const opening=new Set();
+const pendingKey=id=>'openWeekbook:'+id;
+const isPortal=url=>{try{return new URL(url).origin===portalOrigin;}catch(_){return false;}};
+async function showPanel(id){
+  const results=await chrome.scripting.executeScript({target:{tabId:id,allFrames:true},files:['panel.js']});
+  return results.some(r=>r.result===true);
+}
+async function showStartError(id,error){
+  console.error('Wochenbuchung:',error);
+  await chrome.action.setBadgeText({tabId:id,text:'!'});
+  await chrome.action.setTitle({tabId:id,title:'Wochenbuchung: '+error.message});
+}
+// Session storage survives service-worker restarts and redirects through login.
+async function finishOpening(id){
+  if(opening.has(id))return;
+  const key=pendingKey(id);
+  if(!(await chrome.storage.session.get(key))[key])return;
+  opening.add(id);
+  try{
+    for(let attempt=0;attempt<60;attempt++){
+      const tab=await chrome.tabs.get(id);
+      if(!isPortal(tab.url))return; // Resume after the user completes portal login.
+      if(tab.status==='complete'){
+        try{
+          if(await showPanel(id)){
+            await chrome.storage.session.remove(key);
+            await chrome.action.setBadgeText({tabId:id,text:''});
+            await chrome.action.setTitle({tabId:id,title:'Wochenbuchung öffnen'});
+            return;
+          }
+        }catch(error){if(attempt===59)throw error;}
+      }
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
+    throw Error('Zeitportal noch nicht bereit. Bitte Anmeldung abschließen und das Erweiterungssymbol erneut anklicken.');
+  }catch(error){await showStartError(id,error);}
+  finally{opening.delete(id);}
+}
+chrome.tabs.onUpdated.addListener((id,change)=>{
+  if(change.status==='complete')finishOpening(id).catch(console.error);
+});
+chrome.tabs.onRemoved.addListener(id=>{chrome.storage.session.remove(pendingKey(id));});
+chrome.action.onClicked.addListener(async tab=>{
+  let id=tab.id;
+  try{
+    // Request both narrowly scoped origins directly within the user gesture.
+    if(!await chrome.permissions.request({origins:[portalPattern,formOrigin]}))throw Error('Bitte den Zugriff auf das Zeitportal und sein eingebettetes Formular erlauben.');
+    if(isPortal(tab.url)){
+      try{if(await showPanel(id))return;}catch(_){}
+    }else{
+      const existing=await chrome.tabs.query({url:portalPattern});
+      const target=existing[0];
+      if(target){id=target.id;await chrome.tabs.update(id,{active:true});}
+      else{id=(await chrome.tabs.create({url:portalUrl})).id;}
+    }
+    await chrome.storage.session.set({[pendingKey(id)]:true});
+    await chrome.action.setBadgeText({tabId:id,text:'…'});
+    await chrome.action.setTitle({tabId:id,title:'Zeitportal wird geöffnet – gegebenenfalls anmelden'});
+    await chrome.tabs.update(id,{url:portalUrl,active:true});
+    await finishOpening(id);
+  }catch(error){await showStartError(id,error);}
 });
 
 // Update SAP controls in their own page context so DOM and date model agree.

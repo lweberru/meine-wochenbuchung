@@ -1,6 +1,6 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.12**.
+Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.16**.
 
 ![Screenshot der Wochenbuchung](docs/wochenbuchung.png)
 
@@ -8,6 +8,7 @@ Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-
 
 ## Funktionen
 
+- Start über das Erweiterungssymbol von jeder Seite: vorhandenen Portal-Tab wiederverwenden oder einen neuen öffnen, zu „Meine Zeitbuchungen“ navigieren und den Dialog nach dem Laden automatisch öffnen. Anmeldung erfolgt weiterhin im Portal.
 - Wochenvorlage für Montag bis Freitag und bearbeitbare Zeiten pro Tag.
 - „Letzte Woche“, „Diese Woche“ und Link zur Portal-Startseite.
 - Nettoarbeitsstunden Mo–Do und Fr direkt neben der Varianz; „Stunden übernehmen“ berechnet das Arbeitsende aus Beginn und Pausenlänge. Bestehende gespeicherte Vorlagen bleiben erhalten.
@@ -26,8 +27,8 @@ Zeitvorschläge müssen vor dem Buchen mit den tatsächlich geleisteten Zeiten a
 1. Repository herunterladen oder klonen.
 2. In Chromium `chrome://extensions` öffnen und Entwicklermodus aktivieren.
 3. **Entpackte Erweiterung laden** wählen und den Repository-Ordner mit `manifest.json` auswählen.
-4. Im Zeitportal anmelden und **Meine Zeitbuchungen** öffnen.
-5. Erweiterungssymbol anklicken. Den einmaligen Zugriff auf das eingebettete Zeitformular bei Bedarf erlauben.
+4. Erweiterungssymbol auf einer beliebigen Seite anklicken und den einmaligen Zugriff auf das Portal und das eingebettete Zeitformular erlauben.
+5. Falls nötig im Portal anmelden. Die Erweiterung öffnet „Meine Zeitbuchungen“ und anschließend den Buchungsdialog.
 
 Kein Build-Schritt, keine Paketinstallation und kein eigener Server erforderlich.
 
@@ -55,7 +56,7 @@ Die Prüfung ist keine vollständige Rechtsprüfung: Insbesondere langfristiger 
 
 Keine Passwörter, Tokens, Cookies, Sitzungsdaten oder persönlichen Zeitbuchungsexporte sind Bestandteil dieses Repositories. Anmeldung erfolgt direkt im Portal. Die Erweiterung speichert die Wochenvorlage und den letzten Wochenentwurf mit eingegebenen Zeiten über `chrome.storage.local`; sie sendet keine Daten an einen eigenen Server und verwendet keine externen Bibliotheken.
 
-Berechtigungen: `storage`, `activeTab`, `scripting`; optional gezielter Zugriff auf das eingebettete Formular. Die Portal-Hostnamen sind Konfiguration und keine Zugangsdaten. Fehler werden lokal in der Erweiterungskonsole angezeigt.
+Berechtigungen: `storage`, `activeTab`, `scripting`; optional gezielter Zugriff auf das Portal und das eingebettete Formular. Die Portal-Hostnamen sind Konfiguration und keine Zugangsdaten. Fehler werden lokal in der Erweiterungskonsole angezeigt.
 
 ## Technik und Wartung
 
