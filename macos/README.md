@@ -65,7 +65,7 @@ Rein lesende Integrationstests mit dem angemeldeten echten Chrome:
 "macos/build/Meine Wochenbuchung.app/Contents/MacOS/Wochenbuchung" --read-only-week 2026-11-30
 ```
 
-Der Wochen-Test gibt ausschließlich Ereignisanzahl und Anzahl unterschiedlicher Typen aus; er schreibt keine Buchungen. Der Live-Test für 30.11.–04.12.2026 erkannte alle fünf Tage mit jeweils vier verschiedenen Ereignistypen. Neue echte Buchungen wurden mit der Mac-App für diesen Release nicht abgesendet. Die letzte vollständige reale Buchung wurde mit der Erweiterung getestet; der neue Apple-Events-Transport wurde rein lesend geprüft.
+Der Wochen-Test gibt ausschließlich Ereignisanzahl und Anzahl unterschiedlicher Typen aus; er schreibt keine Buchungen. Der Live-Test für 30.11.–04.12.2026 erkannte alle fünf Tage mit jeweils vier verschiedenen Ereignistypen. Die installierte App hat außerdem die vollständige Vorschau der leeren Woche 07.–11.12.2026 erfolgreich durchlaufen. Ein App-Neustart stellte den Entwurf einschließlich fünf Minuten Varianz wieder her und verwarf die Vorschaufreigabe. Neue echte Buchungen wurden mit der Mac-App für diesen Release nicht abgesendet. Die letzte vollständige reale Buchung wurde mit der Erweiterung getestet; der neue Apple-Events-Transport wurde rein lesend geprüft.
 
 ## Aufbau
 
