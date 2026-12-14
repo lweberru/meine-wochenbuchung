@@ -6,3 +6,6 @@
 node_modules/
 *.log
 *.zip
+macos/build/
+macos/generated/
+__pycache__/

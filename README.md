@@ -1,6 +1,11 @@
 # Meine Wochenbuchung
 
-Lokale Chromium-Erweiterung zum Nachtragen von Wochenzeiten im angemeldeten SAP-Zeitportal. Version **0.1.16**.
+Lokale Wochenbuchung für das angemeldete SAP-Zeitportal:
+
+- **[Eigenständige Mac-App 0.2.0](macos/README.md)** für den normalen Google Chrome über Apple Events, ohne Erweiterung. [Download und Releases](https://github.com/lweberru/meine-wochenbuchung/releases).
+- Chromium-Erweiterung **0.1.16** im Stammverzeichnis als alternative Variante.
+
+Die folgenden Abschnitte beschreiben die Erweiterung; Installation, Datenschutz und Tests der Mac-App stehen in der [Mac-Anleitung](macos/README.md).
 
 ![Screenshot der Wochenbuchung](docs/wochenbuchung.png)
 
